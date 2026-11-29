@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "reservaciones")
@@ -67,6 +68,16 @@ public class Reservacion {
 
     @OneToMany(mappedBy = "reservacion", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<ReservacionDetalle> detalles = new ArrayList<>();
+
+    @PrePersist
+    public void prePersist() {
+        if (this.folio == null || this.folio.isBlank()) {
+            this.folio = "AUR-" + LocalDate.now().getYear() + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        }
+        if (this.creadoEn == null) {
+            this.creadoEn = LocalDateTime.now();
+        }
+    }
 
     public Reservacion() {}
 

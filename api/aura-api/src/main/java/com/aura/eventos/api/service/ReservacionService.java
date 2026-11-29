@@ -110,6 +110,10 @@ public class ReservacionService {
         r.setTotal(Math.round((r.getSubtotal() + r.getIva() + r.getCostoFlete()) * 100.0) / 100.0);
         r.setDetalles(detalles);
 
+        if (r.getFolio() == null || r.getFolio().isBlank()) {
+            r.setFolio("AUR-" + LocalDate.now().getYear() + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase());
+        }
+
         Reservacion guardada = reservacionRepository.save(r);
         guardada.setFolio(String.format("AUR-%d-%04d", LocalDate.now().getYear(), guardada.getId()));
         guardada = reservacionRepository.save(guardada);
