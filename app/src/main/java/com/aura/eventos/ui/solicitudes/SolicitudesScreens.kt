@@ -36,7 +36,7 @@ private fun ReservacionDto.resumenArticulos(): String =
 // ============================================================
 @Composable
 fun SolicitudCard(r: ReservacionDto, mostrarCliente: Boolean, onClick: () -> Unit) {
-    AuraCard(onClick = onClick, borderColor = if (mostrarCliente && r.estado == "PENDIENTE") AuraGold.copy(alpha = 0.6f) else AuraBorder) {
+    AuraCard(onClick = onClick, borderColor = if (mostrarCliente && r.estado.esPendiente) AuraGold.copy(alpha = 0.6f) else AuraBorder) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(r.folio.folioVisible(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -67,8 +67,8 @@ fun SolicitudCard(r: ReservacionDto, mostrarCliente: Boolean, onClick: () -> Uni
                     Text(r.total.mxnSinCentavos(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                 }
                 when {
-                    r.estado == "RECHAZADO" -> SmallChip("Sin flete")
-                    r.estado == "PENDIENTE" -> SoftPill("Flete: por asignar", AuraAmber, AuraGoldSoft)
+                    r.estado.esRechazado -> SmallChip("Sin flete")
+                    r.estado.esPendiente -> SoftPill("Flete: por asignar", AuraAmber, AuraGoldSoft)
                     else -> SoftPill("Flete: ${r.costoFlete.mxnSinCentavos()}", AuraGreenDark, AuraGreenSoft)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -182,18 +182,22 @@ fun SolicitudDetalleScreen(onBack: () -> Unit, vm: SolicitudDetalleViewModel = h
 @Composable
 private fun Contenido(r: ReservacionDto, ui: DetalleUi, vm: SolicitudDetalleViewModel, modifier: Modifier) {
     val ctx = LocalContext.current
-    val pendiente = r.estado == "PENDIENTE"
+    val pendiente = r.estado.esPendiente
     val flete = if (vm.esAdmin && pendiente) (ui.flete.toDoubleOrNull() ?: 0.0) else r.costoFlete
     val total = r.subtotal + r.iva + flete
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StatusPill(r.estado)
+            if (!vm.esAdmin) {
+                Spacer(Modifier.width(8.dp))
+                SoftPill("Sesión: Cliente", AuraMuted, AuraGoldSoft, icon = Icons.Filled.Person)
+            }
             Spacer(Modifier.weight(1f))
             Text(rangoFechas(r.fechaEvento, r.fechaFin), style = MaterialTheme.typography.labelMedium, color = AuraMuted)
         }
-        if (r.estado == "RECHAZADO") AuraBanner(Tipo.ERROR, "Solicitud rechazada", r.motivoRechazo?.takeIf { it.isNotBlank() } ?: "La administradora no aprobó esta solicitud.")
-        if (r.estado == "APROBADO") AuraBanner(Tipo.EXITO, "Solicitud aprobada", "El inventario está reservado para tus fechas y la nota de remisión ya está disponible.")
+        if (r.estado.esRechazado) AuraBanner(Tipo.ERROR, "Solicitud rechazada", r.motivoRechazo?.takeIf { it.isNotBlank() } ?: "La administradora no aprobó esta solicitud.")
+        if (r.estado.esAprobado) AuraBanner(Tipo.EXITO, "Solicitud aprobada", "El inventario está reservado para tus fechas y la nota de remisión ya está disponible.")
         ui.error?.let { AuraBanner(Tipo.ERROR, it) }
 
         // Datos del cliente (administradora) o del evento (cliente)
@@ -286,7 +290,7 @@ private fun Contenido(r: ReservacionDto, ui: DetalleUi, vm: SolicitudDetalleView
                 modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         } else {
             // La nota solo se puede descargar cuando la solicitud ya está aprobada
-            PrimaryButton("Descargar nota de remisión (PDF)", vm::descargarNota, enabled = r.estado == "APROBADO", loading = ui.descargando, icon = Icons.Filled.PictureAsPdf)
+            PrimaryButton("Descargar nota de remisión (PDF)", vm::descargarNota, enabled = r.estado.esAprobado, loading = ui.descargando, icon = Icons.Filled.PictureAsPdf)
             if (pendiente) Text("Disponible cuando la administradora apruebe tu solicitud.", style = MaterialTheme.typography.bodySmall, color = AuraMuted,
                 modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }

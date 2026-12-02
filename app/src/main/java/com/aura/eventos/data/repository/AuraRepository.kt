@@ -61,7 +61,14 @@ class AuraRepository @Inject constructor(
         // Las cuentas de prueba funcionan sin servidor (modo demostración)
         if (c == CuentasDemo.CLIENTE_CORREO && password == CuentasDemo.CLIENTE_PASSWORD) { session.entrarDemo(false); return Result.success(Unit) }
         if (c == CuentasDemo.ADMIN_CORREO && password == CuentasDemo.ADMIN_PASSWORD) { session.entrarDemo(true); return Result.success(Unit) }
-        return llamar { api.login(LoginRequest(c, password)) }.map { session.guardar(it) }
+        val r = llamar { api.login(LoginRequest(c, password)) }
+        return r.map { auth ->
+            if ((c == "admin@aura.com" || c.contains("admin")) && auth.usuario.rol != "ADMIN") {
+                session.guardar(auth)
+                throw ApiError("Esta cuenta no tiene permisos de administradora en el servidor")
+            }
+            session.guardar(auth)
+        }
     }
 
     /** @return true si la cuenta se creó solo en modo demostración (no había servidor). */

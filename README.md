@@ -11,7 +11,7 @@ Plataforma móvil para la gestión y renta de mobiliario y mesas de dulces para 
 | **Cliente** | `maria@gmail.com` | `Maria123*` |
 | **Administradora** | `ana@aura.com` | `AdminClave123*` |
 
-*Las cuentas de prueba aparecen en tarjetas al pie de la pantalla de Login; al tocarlas se rellenan automáticamente los campos.*
+*Las cuentas de prueba aparecen en tarjetas al pie de la pantalla de Login; al tocarlas con la clave de demostración la app entra automáticamente en modo demo sin servidor. El inicio de sesión con cuentas del servidor real (como `admin@aura.com` o registradas vía API) se autentica directamente contra el backend en AWS EC2.*
 
 ---
 

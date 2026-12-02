@@ -9,6 +9,9 @@ import com.aura.eventos.data.remote.ReservacionDto
 import com.aura.eventos.data.repository.AuraRepository
 import com.aura.eventos.ui.components.Tipo
 import com.aura.eventos.ui.components.ToastEvent
+import com.aura.eventos.ui.components.esAprobado
+import com.aura.eventos.ui.components.esPendiente
+import com.aura.eventos.ui.components.esRechazado
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -21,11 +24,11 @@ data class ListaUi(
     val filtro: String? = null, val busqueda: String = "", val recientesPrimero: Boolean = true
 ) {
     val visibles: List<ReservacionDto> get() = lista
-        .filter { filtro == null || it.estado == filtro }
+        .filter { filtro == null || (if (filtro.esPendiente) it.estado.esPendiente else if (filtro.esAprobado) it.estado.esAprobado else if (filtro.esRechazado) it.estado.esRechazado else it.estado == filtro) }
         .filter { busqueda.isBlank() || it.folio.contains(busqueda, true) || it.cliente.contains(busqueda, true) ||
             it.detalles.any { d -> d.nombre.contains(busqueda, true) } }
         .let { l -> if (recientesPrimero) l.sortedByDescending { it.creadoEn ?: "" } else l.sortedBy { it.fechaEvento } }
-    fun cuenta(estado: String?) = lista.count { estado == null || it.estado == estado }
+    fun cuenta(estado: String?) = lista.count { estado == null || (if (estado.esPendiente) it.estado.esPendiente else if (estado.esAprobado) it.estado.esAprobado else if (estado.esRechazado) it.estado.esRechazado else it.estado == estado) }
 }
 
 @HiltViewModel
@@ -105,7 +108,7 @@ class SolicitudDetalleViewModel @Inject constructor(
                 disp = repo.articulos(dto.fechaEvento, dto.fechaFin).getOrNull()?.associate { it.id to (it.disponibles ?: it.stockTotal) } ?: emptyMap()
             }
             _ui.update { it.copy(loading = false, r = dto, disponibles = disp, error = r.exceptionOrNull()?.message,
-                flete = if (dto != null && dto.estado != "PENDIENTE") dto.costoFlete.toString() else it.flete) }
+                flete = if (dto != null && !dto.estado.esPendiente) dto.costoFlete.toString() else it.flete) }
         }
     }
 

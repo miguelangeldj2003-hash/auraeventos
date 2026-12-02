@@ -15,6 +15,15 @@ import java.util.Locale
 
 private val MX = Locale("es", "MX")
 
+val String?.esPendiente: Boolean
+    get() = this != null && (equals("PENDIENTE", ignoreCase = true) || equals("PENDING", ignoreCase = true))
+
+val String?.esAprobado: Boolean
+    get() = this != null && (equals("APROBADO", ignoreCase = true) || equals("APPROVED", ignoreCase = true))
+
+val String?.esRechazado: Boolean
+    get() = this != null && (equals("RECHAZADO", ignoreCase = true) || equals("REJECTED", ignoreCase = true))
+
 fun Double.mxn(): String = NumberFormat.getCurrencyInstance(MX).format(this)
 fun Double.mxnSinCentavos(): String = "$" + NumberFormat.getIntegerInstance(MX).format(Math.round(this))
 

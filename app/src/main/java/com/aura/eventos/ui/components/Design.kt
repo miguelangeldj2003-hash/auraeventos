@@ -377,9 +377,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier, color: Color = Aur
 
 @Composable
 fun StatusPill(estado: String) {
-    val (fg, bg, texto) = when (estado) {
-        "APROBADO" -> Triple(AuraGreenDark, AuraGreenSoft, "APROBADO")
-        "RECHAZADO" -> Triple(AuraRed, AuraRedSoft, "RECHAZADO")
+    val (fg, bg, texto) = when {
+        estado.esAprobado -> Triple(AuraGreenDark, AuraGreenSoft, "APROBADO")
+        estado.esRechazado -> Triple(AuraRed, AuraRedSoft, "RECHAZADO")
         else -> Triple(AuraAmber, AuraAmberSoft, "PENDIENTE")
     }
     SoftPill(texto, fg, bg, dot = true)
