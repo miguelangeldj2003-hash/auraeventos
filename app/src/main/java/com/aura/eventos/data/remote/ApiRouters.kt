@@ -39,4 +39,9 @@ class EvidenceApiRouter(private val real: EvidenceApi, private val demo: Evidenc
         val api = if (session.session.value?.demo == true) demo else real
         return api.upload(photo, id, folio, tipo, comentario, latitud, longitud, precision, capturadoEn)
     }
+
+    override suspend fun porFolio(folio: String): Response<List<EvidenciaRemoteDto>> {
+        val api = if (session.session.value?.demo == true) demo else real
+        return api.porFolio(folio)
+    }
 }

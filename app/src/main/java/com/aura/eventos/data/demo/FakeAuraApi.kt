@@ -350,4 +350,8 @@ class FakeEvidenceApi @Inject constructor() : EvidenceApi {
         delay(1500)
         return Response.success(Unit)
     }
+
+    override suspend fun porFolio(folio: String): Response<List<EvidenciaRemoteDto>> {
+        return Response.success(emptyList())
+    }
 }

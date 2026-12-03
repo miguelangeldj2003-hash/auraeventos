@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aura.eventos.data.local.Session
 import com.aura.eventos.data.local.SessionManager
+import com.aura.eventos.data.remote.EvidenceApi
+import com.aura.eventos.data.remote.EvidenciaRemoteDto
 import com.aura.eventos.data.remote.ReservacionDto
 import com.aura.eventos.data.repository.AuraRepository
 import com.aura.eventos.ui.components.Tipo
@@ -79,14 +81,19 @@ data class DetalleUi(
     val disponibles: Map<Long, Int> = emptyMap(),
     val flete: String = "", val motivo: String = "", val errorFlete: String? = null,
     val procesando: Boolean = false, val descargando: Boolean = false,
-    val notaLista: Boolean = false, val confirmarRechazo: Boolean = false
+    val notaLista: Boolean = false, val confirmarRechazo: Boolean = false,
+    val evidencias: List<EvidenciaRemoteDto> = emptyList(),
+    val cargandoEvidencias: Boolean = false,
+    val evidenciaSeleccionada: EvidenciaRemoteDto? = null,
+    val baseUrl: String = ""
 )
 
 @HiltViewModel
 class SolicitudDetalleViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val repo: AuraRepository,
-    sessionManager: SessionManager
+    private val evidenceApi: EvidenceApi,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
     private val id: Long = savedState.get<Long>("id") ?: 0L
     val esAdmin: Boolean = sessionManager.session.value?.esAdmin == true
@@ -107,8 +114,27 @@ class SolicitudDetalleViewModel @Inject constructor(
             if (esAdmin && dto != null) {
                 disp = repo.articulos(dto.fechaEvento, dto.fechaFin).getOrNull()?.associate { it.id to (it.disponibles ?: it.stockTotal) } ?: emptyMap()
             }
-            _ui.update { it.copy(loading = false, r = dto, disponibles = disp, error = r.exceptionOrNull()?.message,
-                flete = if (dto != null && !dto.estado.esPendiente) dto.costoFlete.toString() else it.flete) }
+            _ui.update { it.copy(
+                loading = false, r = dto, disponibles = disp, error = r.exceptionOrNull()?.message,
+                flete = if (dto != null && !dto.estado.esPendiente) dto.costoFlete.toString() else it.flete,
+                baseUrl = sessionManager.baseUrl
+            ) }
+
+            if (dto != null) {
+                _ui.update { it.copy(cargandoEvidencias = true) }
+                viewModelScope.launch {
+                    runCatching {
+                        val resp = evidenceApi.porFolio(dto.folio)
+                        if (resp.isSuccessful) {
+                            _ui.update { it.copy(evidencias = resp.body() ?: emptyList(), cargandoEvidencias = false) }
+                        } else {
+                            _ui.update { it.copy(cargandoEvidencias = false) }
+                        }
+                    }.onFailure {
+                        _ui.update { it.copy(cargandoEvidencias = false) }
+                    }
+                }
+            }
         }
     }
 
@@ -116,6 +142,7 @@ class SolicitudDetalleViewModel @Inject constructor(
     fun motivo(v: String) = _ui.update { it.copy(motivo = v) }
     fun pedirRechazo(v: Boolean) = _ui.update { it.copy(confirmarRechazo = v) }
     fun cerrarNota() = _ui.update { it.copy(notaLista = false) }
+    fun seleccionarEvidencia(ev: EvidenciaRemoteDto?) = _ui.update { it.copy(evidenciaSeleccionada = ev) }
 
     fun aprobar() {
         val r = _ui.value.r ?: return

@@ -18,12 +18,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.aura.eventos.data.remote.ReservacionDto
 import com.aura.eventos.ui.components.*
 import com.aura.eventos.ui.theme.*
@@ -177,6 +179,38 @@ fun SolicitudDetalleScreen(onBack: () -> Unit, vm: SolicitudDetalleViewModel = h
         dismissButton = { TextButton(onClick = { vm.pedirRechazo(false) }) { Text("Cancelar", color = AuraMuted) } }
     )
     if (ui.notaLista && r != null) NotaListaDialog(r, ui.descargando, onDescargar = vm::descargarNota, onCerrar = vm::cerrarNota)
+
+    ui.evidenciaSeleccionada?.let { ev ->
+        val url = "${ui.baseUrl.trimEnd('/')}/api/evidencias/${ev.id}/imagen"
+        Dialog(onDismissRequest = { vm.seleccionarEvidencia(null) }) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Detalle de Evidencia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { vm.seleccionarEvidencia(null) }) {
+                            Icon(Icons.Filled.Close, null)
+                        }
+                    }
+                    AsyncImage(
+                        model = url,
+                        contentDescription = ev.type,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(12.dp)).background(AuraBg)
+                    )
+                    SoftPill(ev.type, AuraGreenDark, AuraGreenSoft)
+                    if (!ev.comment.isNullOrBlank()) {
+                        InfoRow("Comentario", ev.comment)
+                    }
+                    InfoRow("Fecha", ev.capturedAt.replace("T", " "))
+                    if (ev.latitude != null && ev.longitude != null) {
+                        InfoRow("GPS", "${ev.latitude}, ${ev.longitude}")
+                    }
+                    PrimaryButton("Cerrar", { vm.seleccionarEvidencia(null) }, Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -235,6 +269,45 @@ private fun Contenido(r: ReservacionDto, ui: DetalleUi, vm: SolicitudDetalleView
                         Text("x${d.cantidad}${d.sku?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = AuraMuted)
                     }
                     Text(d.subtotal.mxnSinCentavos(), style = MaterialTheme.typography.titleSmall, color = AuraGreenDark, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+
+        // Evidencias de entrega y recolección
+        if (ui.evidencias.isNotEmpty() || r.estado.esAprobado) {
+            SeccionTitulo("Evidencias de entrega y recolección")
+            if (ui.cargandoEvidencias) {
+                Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = AuraGreen, modifier = Modifier.size(28.dp))
+                }
+            } else if (ui.evidencias.isEmpty()) {
+                AuraCard {
+                    Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Aún no se han registrado evidencias fotográficas para este pedido.", style = MaterialTheme.typography.bodyMedium, color = AuraMuted)
+                    }
+                }
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(ui.evidencias, key = { it.id }) { ev ->
+                        val url = "${ui.baseUrl.trimEnd('/')}/api/evidencias/${ev.id}/imagen"
+                        AuraCard(onClick = { vm.seleccionarEvidencia(ev) }, modifier = Modifier.width(160.dp)) {
+                            Column {
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = ev.type,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                                )
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    SoftPill(ev.type, AuraGreenDark, AuraGreenSoft)
+                                    if (!ev.comment.isNullOrBlank()) {
+                                        Text(ev.comment, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = AuraNavy)
+                                    }
+                                    Text(ev.capturedAt.take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = AuraMuted)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
