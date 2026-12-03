@@ -8,8 +8,10 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import java.io.File
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -54,6 +56,18 @@ fun String?.recibida(): String {
         LocalDate.now() -> "hoy a las $hora"
         LocalDate.now().minusDays(1) -> "ayer a las $hora"
         else -> f.toLocalDate().toString().fechaBonita()
+    }
+}
+
+/** Formatea epoch milli como dd/MM/yyyy HH:mm en zona horaria local. */
+fun Long?.formatCapturedAt(): String {
+    if (this == null) return ""
+    return try {
+        val formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", MX)
+            .withZone(ZoneId.systemDefault())
+        formatter.format(Instant.ofEpochMilli(this))
+    } catch (e: Exception) {
+        this.toString()
     }
 }
 

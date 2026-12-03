@@ -18,7 +18,7 @@ data class EvidenciaRemoteDto(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val accuracyMeters: Float? = null,
-    val capturedAt: String,
+    val capturedAt: Long? = null,
     val status: String? = null
 )
 

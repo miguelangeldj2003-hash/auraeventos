@@ -202,7 +202,7 @@ fun SolicitudDetalleScreen(onBack: () -> Unit, vm: SolicitudDetalleViewModel = h
                     if (!ev.comment.isNullOrBlank()) {
                         InfoRow("Comentario", ev.comment)
                     }
-                    InfoRow("Fecha", ev.capturedAt.replace("T", " "))
+                    InfoRow("Fecha", ev.capturedAt.formatCapturedAt())
                     if (ev.latitude != null && ev.longitude != null) {
                         InfoRow("GPS", "${ev.latitude}, ${ev.longitude}")
                     }
@@ -303,7 +303,7 @@ private fun Contenido(r: ReservacionDto, ui: DetalleUi, vm: SolicitudDetalleView
                                     if (!ev.comment.isNullOrBlank()) {
                                         Text(ev.comment, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = AuraNavy)
                                     }
-                                    Text(ev.capturedAt.take(16).replace("T", " "), style = MaterialTheme.typography.labelSmall, color = AuraMuted)
+                                    Text(ev.capturedAt.formatCapturedAt(), style = MaterialTheme.typography.labelSmall, color = AuraMuted)
                                 }
                             }
                         }
