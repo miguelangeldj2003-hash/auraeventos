@@ -4,17 +4,22 @@ import com.aura.eventos.api.dto.EvidenciaDTOs.EvidenciaDto;
 import com.aura.eventos.api.model.Evidencia;
 import com.aura.eventos.api.model.TipoEvidencia;
 import com.aura.eventos.api.repository.EvidenciaRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.text.Normalizer;
+import java.util.Locale;
 
 @Service
 public class EvidenciaService {
 
     private final EvidenciaRepository evidenciaRepository;
-    private final String uploadDir = System.getProperty("user.home") + "/aura_uploads/evidencias/";
+
+    @Value("${aura.storage.path:/data/fotos}")
+    private String uploadDir;
 
     public EvidenciaService(EvidenciaRepository evidenciaRepository) {
         this.evidenciaRepository = evidenciaRepository;
@@ -22,9 +27,9 @@ public class EvidenciaService {
 
     public EvidenciaDto subirEvidencia(
             String id, String folio, String tipo, String comentario,
-            Double latitud, Double longitud, Float precision, Long capturadoEn, MultipartFile foto
+            Double latitud, Double longitud, Float precision,
+            Long capturadoEn, MultipartFile foto
     ) {
-        // Idempotencia: si ya existe por UUID, devuelve la existente
         var existente = evidenciaRepository.findById(id);
         if (existente.isPresent()) {
             return toDto(existente.get());
@@ -39,14 +44,19 @@ public class EvidenciaService {
                 foto.transferTo(dest);
                 pathLocal = dest.getAbsolutePath();
             } catch (IOException e) {
+                e.printStackTrace();
                 pathLocal = "foto_local_" + id;
             }
         }
 
+        String tipoNorm = Normalizer.normalize(tipo.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toUpperCase(Locale.ROOT);
+
         Evidencia e = new Evidencia();
         e.setId(id);
         e.setEventFolio(folio);
-        e.setType(TipoEvidencia.valueOf(tipo));
+        e.setType(TipoEvidencia.valueOf(tipoNorm));
         e.setPhotoPath(pathLocal);
         e.setComment(comentario);
         e.setLatitude(latitud);
@@ -62,9 +72,11 @@ public class EvidenciaService {
 
     public EvidenciaDto toDto(Evidencia e) {
         return new EvidenciaDto(
-                e.getId(), e.getEventFolio(), e.getType().name(), e.getPhotoPath(),
-                e.getComment(), e.getLatitude(), e.getLongitude(), e.getAccuracyMeters(),
-                e.getCapturedAt(), e.getStatus(), e.getSyncedAt(), e.getAttempts(), e.getLastError()
+                e.getId(), e.getEventFolio(), e.getType().name(),
+                e.getPhotoPath(), e.getComment(), e.getLatitude(),
+                e.getLongitude(), e.getAccuracyMeters(), e.getCapturedAt(),
+                e.getStatus(), e.getSyncedAt(), e.getAttempts(),
+                e.getLastError()
         );
     }
 }
