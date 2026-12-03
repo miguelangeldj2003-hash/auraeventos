@@ -27,7 +27,7 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "1.2.0"
-        buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/\"")
+        buildConfigField("String", "BASE_URL", "\"http://3.220.245.131:8080/\"")
     }
 
     signingConfigs {
