@@ -15,7 +15,11 @@ object SyncScheduler {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build()
         // Se ejecuta solo cuando hay internet, aunque la app esté cerrada
-        WorkManager.getInstance(ctx).enqueueUniqueWork("aura_sync", ExistingWorkPolicy.APPEND_OR_REPLACE, req)
+        WorkManager.getInstance(ctx).enqueueUniqueWork(
+            "aura_sync",
+            ExistingWorkPolicy.REPLACE,
+            req
+        )
     }
 }
 
