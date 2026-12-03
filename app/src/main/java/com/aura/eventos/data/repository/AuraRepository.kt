@@ -18,6 +18,10 @@ import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * [AURA REPOSITORY] Repositorio centralizador que ejecuta de forma segura las peticiones de red y gestiona el mapeo de resultados Result<T>.
+ */
+
 class ApiError(message: String) : Exception(message)
 
 /** Cuentas de prueba para presentar la app sin servidor (se muestran abajo en el login). */

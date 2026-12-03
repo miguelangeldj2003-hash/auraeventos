@@ -5,6 +5,10 @@ import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.*
 
+/**
+ * [AURA API] Interfaz Retrofit que define los 18 endpoints REST para comunicación con el backend (Autenticación, Catálogo, Reservaciones y Admin).
+ */
+
 // ---------- modelos (mismos nombres que los DTOs de la API Java) ----------
 data class UsuarioDto(val id: Long, val nombre: String, val correo: String, val telefono: String?, val rol: String)
 data class AuthResponse(val token: String, val usuario: UsuarioDto)

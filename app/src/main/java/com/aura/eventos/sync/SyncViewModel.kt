@@ -3,6 +3,7 @@ package com.aura.eventos.sync
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aura.eventos.core.ConnectivityObserver
 import com.aura.eventos.data.local.EvidenceEntity
 import com.aura.eventos.data.local.SyncStatus
 import com.aura.eventos.data.repository.EvidenceRepository

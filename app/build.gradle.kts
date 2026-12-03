@@ -25,8 +25,8 @@ android {
         applicationId = "com.aura.eventos"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.2.0"
+        versionCode = 3
+        versionName = "26.1.0"
         buildConfigField("String", "BASE_URL", "\"http://3.220.245.131:8080/\"")
     }
 

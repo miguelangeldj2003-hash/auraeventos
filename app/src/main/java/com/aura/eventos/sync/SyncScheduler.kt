@@ -8,6 +8,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
+/**
+ * [SYNC SCHEDULER] Programador de sincronización en segundo plano con WorkManager cuando se recupera la conexión a internet.
+ */
 object SyncScheduler {
     fun enqueue(ctx: Context) {
         val req = OneTimeWorkRequestBuilder<SyncWorker>()

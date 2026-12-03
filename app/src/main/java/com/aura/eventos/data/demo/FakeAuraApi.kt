@@ -25,6 +25,10 @@ import javax.inject.Singleton
 import kotlin.math.max
 
 /**
+ * [FAKE AURA API] Mock en memoria que simula respuestas de servidor para el Modo Demostración sin conexión a backend.
+ */
+
+/**
  * Hace lo mismo que el servidor Java (stock por rango de fechas, IVA 16%, flete obligatorio, aprobar/rechazar,
  * panel), pero con datos en memoria. Sirve para presentar la app sin API ni base de datos.
  */

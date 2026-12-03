@@ -2,17 +2,17 @@ package com.aura.eventos.di
 
 import android.content.Context
 import androidx.room.Room
+import com.aura.eventos.data.demo.FakeAuraApi
+import com.aura.eventos.data.demo.FakeEvidenceApi
 import com.aura.eventos.data.local.AuraDatabase
 import com.aura.eventos.data.local.EvidenceDao
 import com.aura.eventos.data.local.SessionManager
-import com.aura.eventos.data.demo.FakeAuraApi
-import com.aura.eventos.data.demo.FakeEvidenceApi
 import com.aura.eventos.data.remote.AuraApi
 import com.aura.eventos.data.remote.AuraApiRouter
-import com.aura.eventos.data.remote.EvidenceApiRouter
 import com.aura.eventos.data.remote.AuthInterceptor
 import com.aura.eventos.data.remote.BaseUrlInterceptor
 import com.aura.eventos.data.remote.EvidenceApi
+import com.aura.eventos.data.remote.EvidenceApiRouter
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,6 +23,10 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+
+/**
+ * [APP MODULE] Módulo de Inyección de Dependencias de Hilt para proveer Singletons (Retrofit, OkHttp, Base de datos Room y Routers).
+ */
 
 @Module
 @InstallIn(SingletonComponent::class)

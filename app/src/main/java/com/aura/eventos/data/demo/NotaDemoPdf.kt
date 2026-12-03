@@ -4,8 +4,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.aura.eventos.data.remote.ReservacionDto
-import com.aura.eventos.ui.components.fechaLarga
-import com.aura.eventos.ui.components.mxn
+import com.aura.eventos.core.fechaLarga
+import com.aura.eventos.core.mxn
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.util.Locale

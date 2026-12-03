@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * [SESSION MANAGER] Administrador de sesión, token JWT, rol de usuario (Cliente/Admin) y URL dinámica del servidor AWS EC2.
+ */
+
 data class Session(
     val token: String, val id: Long, val nombre: String, val correo: String, val rol: String,
     val demo: Boolean = false   // true = datos de ejemplo, sin servidor
