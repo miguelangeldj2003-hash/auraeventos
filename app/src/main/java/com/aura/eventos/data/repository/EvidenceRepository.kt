@@ -3,6 +3,7 @@ package com.aura.eventos.data.repository
 import android.content.Context
 import com.aura.eventos.data.local.*
 import com.aura.eventos.data.remote.EvidenceApi
+import com.aura.eventos.domain.repository.EvidenceRepositoryContract
 import com.aura.eventos.sync.SyncScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -20,22 +21,22 @@ class EvidenceRepository @Inject constructor(
     private val dao: EvidenceDao,
     private val api: EvidenceApi,
     @ApplicationContext private val ctx: Context
-) {
+) : EvidenceRepositoryContract {
     companion object { const val MAX_ATTEMPTS = 5 }
 
-    fun observeAll(): Flow<List<EvidenceEntity>> = dao.observeAll()
+    override fun observeAll(): Flow<List<EvidenceEntity>> = dao.observeAll()
 
     /** Siempre guarda primero en el teléfono; la subida ocurre en segundo plano. */
-    suspend fun saveLocal(e: EvidenceEntity) {
+    override suspend fun saveLocal(e: EvidenceEntity) {
         dao.insert(e)
         SyncScheduler.enqueue(ctx)
     }
 
-    suspend fun resetStuck() = dao.resetStuck()
-    suspend fun requeueFailed() = dao.requeueFailed()
+    override suspend fun resetStuck() = dao.resetStuck()
+    override suspend fun requeueFailed() = dao.requeueFailed()
 
     /** @return true si toda la cola se subió (o no hay nada que subir). */
-    suspend fun uploadQueue(): Boolean {
+    override suspend fun uploadQueue(): Boolean {
         var allOk = true
         for (item in dao.getQueue()) {
             if (item.attempts >= MAX_ATTEMPTS) { allOk = false; continue }

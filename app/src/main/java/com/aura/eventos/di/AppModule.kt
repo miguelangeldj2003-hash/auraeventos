@@ -13,6 +13,10 @@ import com.aura.eventos.data.remote.AuthInterceptor
 import com.aura.eventos.data.remote.BaseUrlInterceptor
 import com.aura.eventos.data.remote.EvidenceApi
 import com.aura.eventos.data.remote.EvidenceApiRouter
+import com.aura.eventos.data.repository.AuraRepository
+import com.aura.eventos.data.repository.EvidenceRepository
+import com.aura.eventos.domain.repository.AuraRepositoryContract
+import com.aura.eventos.domain.repository.EvidenceRepositoryContract
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,4 +63,10 @@ object AppModule {
     @Provides @Singleton
     fun auraApi(r: Retrofit, demo: FakeAuraApi, session: SessionManager): AuraApi =
         AuraApiRouter(r.create(AuraApi::class.java), demo, session)
+
+    @Provides @Singleton
+    fun auraRepositoryContract(impl: AuraRepository): AuraRepositoryContract = impl
+
+    @Provides @Singleton
+    fun evidenceRepositoryContract(impl: EvidenceRepository): EvidenceRepositoryContract = impl
 }

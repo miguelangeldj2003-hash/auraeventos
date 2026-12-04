@@ -4,6 +4,7 @@ import android.content.Context
 import com.aura.eventos.data.demo.FakeAuraApi
 import com.aura.eventos.data.local.SessionManager
 import com.aura.eventos.data.remote.*
+import com.aura.eventos.domain.repository.AuraRepositoryContract
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,8 +39,9 @@ class AuraRepository @Inject constructor(
     private val session: SessionManager,
     private val demo: FakeAuraApi,
     @ApplicationContext private val ctx: Context
-) {
-    fun reiniciarDemo() = demo.reiniciar()
+) : AuraRepositoryContract {
+    override fun reiniciarDemo() = demo.reiniciar()
+
     // Convierte cualquier respuesta/fallo en un Result con un mensaje entendible para el usuario
     private suspend fun <T> llamar(bloque: suspend () -> Response<T>): Result<T> = try {
         val r = bloque()
@@ -60,7 +62,7 @@ class AuraRepository @Inject constructor(
     }
 
     // ---------- sesión ----------
-    suspend fun login(correo: String, password: String): Result<Unit> {
+    override suspend fun login(correo: String, password: String): Result<Unit> {
         val c = correo.trim().lowercase()
         // Las cuentas de prueba funcionan sin servidor (modo demostración)
         if (c == CuentasDemo.CLIENTE_CORREO && password == CuentasDemo.CLIENTE_PASSWORD) { session.entrarDemo(false); return Result.success(Unit) }
@@ -76,7 +78,7 @@ class AuraRepository @Inject constructor(
     }
 
     /** @return true si la cuenta se creó solo en modo demostración (no había servidor). */
-    suspend fun registro(nombre: String, correo: String, telefono: String, password: String): Result<Boolean> {
+    override suspend fun registro(nombre: String, correo: String, telefono: String, password: String): Result<Boolean> {
         val r = llamar { api.registro(RegistroRequest(nombre.trim(), correo.trim(), password, telefono.ifBlank { null })) }
         r.onSuccess { session.guardar(it, registro = true); return Result.success(false) }
         // Sin servidor: se crea una cuenta de demostración para poder recorrer la app
@@ -87,31 +89,31 @@ class AuraRepository @Inject constructor(
         return Result.failure(r.exceptionOrNull() ?: ApiError("No se pudo crear la cuenta"))
     }
 
-    fun cerrarSesion() = session.cerrar()
+    override fun cerrarSesion() = session.cerrar()
 
     // ---------- catálogo ----------
     private val articulosCache = mutableMapOf<Long, ArticuloDto>()
-    fun articuloEnCache(id: Long): ArticuloDto? = articulosCache[id]
+    override fun articuloEnCache(id: Long): ArticuloDto? = articulosCache[id]
 
-    suspend fun categorias() = llamar { api.categorias() }
+    override suspend fun categorias() = llamar { api.categorias() }
 
-    suspend fun articulos(desde: String? = null, hasta: String? = null) =
+    override suspend fun articulos(desde: String?, hasta: String?) =
         llamar { api.articulos(desde, hasta) }.onSuccess { l -> l.forEach { articulosCache[it.id] = it } }
 
-    suspend fun articulo(id: Long): ArticuloDto? = articulosCache[id] ?: articulos().getOrNull()?.firstOrNull { it.id == id }
+    override suspend fun articulo(id: Long): ArticuloDto? = articulosCache[id] ?: articulos().getOrNull()?.firstOrNull { it.id == id }
 
     /** Días del mes en que el carrito no se puede entregar (se pintan en gris en el calendario). */
-    suspend fun fechasOcupadas(items: List<CartItem>, mes: YearMonth): Result<Set<String>> {
+    override suspend fun fechasOcupadas(items: List<CartItem>, mes: YearMonth): Result<Set<String>> {
         if (items.isEmpty()) return Result.success(emptySet())
         val param = items.joinToString(",") { "${it.articulo.id}:${it.cantidad}" }
         return llamar { api.disponibilidad(param, mes.toString()) }.map { it.toSet() }
     }
 
     // ---------- inventario (admin) ----------
-    suspend fun adminArticulos() = llamar { api.adminArticulos() }.onSuccess { l -> l.forEach { articulosCache[it.id] = it } }
-    suspend fun crearArticulo(r: ArticuloRequest) = llamar { api.crearArticulo(r) }
-    suspend fun actualizarArticulo(id: Long, r: ArticuloRequest) = llamar { api.actualizarArticulo(id, r) }
-    suspend fun subirImagenArticulo(id: Long, fotoFile: File): Result<ArticuloDto> = withContext(Dispatchers.IO) {
+    override suspend fun adminArticulos() = llamar { api.adminArticulos() }.onSuccess { l -> l.forEach { articulosCache[it.id] = it } }
+    override suspend fun crearArticulo(r: ArticuloRequest) = llamar { api.crearArticulo(r) }
+    override suspend fun actualizarArticulo(id: Long, r: ArticuloRequest) = llamar { api.actualizarArticulo(id, r) }
+    override suspend fun subirImagenArticulo(id: Long, fotoFile: File): Result<ArticuloDto> = withContext(Dispatchers.IO) {
         try {
             val reqFile = fotoFile.asRequestBody("image/jpeg".toMediaTypeOrNull())
             val part = MultipartBody.Part.createFormData("foto", fotoFile.name, reqFile)
@@ -120,18 +122,21 @@ class AuraRepository @Inject constructor(
             Result.failure(ApiError(e.message ?: "No se pudo subir la foto del artículo"))
         }
     }
-    suspend fun cambiarEstado(id: Long, activo: Boolean) = llamar { if (activo) api.alta(id) else api.baja(id) }
+    override suspend fun cambiarEstado(id: Long, activo: Boolean) = llamar { if (activo) api.alta(id) else api.baja(id) }
 
     // ---------- reservaciones ----------
-    suspend fun crearReservacion(r: ReservacionRequest) = llamar { api.crearReservacion(r) }
-    suspend fun reservaciones(estado: String? = null) = llamar { api.reservaciones(estado) }
-    suspend fun reservacion(id: Long) = llamar { api.reservacion(id) }
-    suspend fun aprobar(id: Long, flete: Double?) = llamar { api.aprobar(id, AprobacionRequest(flete)) }
-    suspend fun rechazar(id: Long, motivo: String?) = llamar { api.rechazar(id, RechazoRequest(motivo)) }
-    suspend fun dashboard() = llamar { api.dashboard() }
+    override suspend fun crearReservacion(r: ReservacionRequest) = llamar { api.crearReservacion(r) }
+    override suspend fun reservaciones(estado: String?) = llamar {
+        val param = if (estado != null && (estado.equals("PENDIENTE", ignoreCase = true) || estado.equals("PENDING", ignoreCase = true))) "PENDING" else estado
+        api.reservaciones(param)
+    }
+    override suspend fun reservacion(id: Long) = llamar { api.reservacion(id) }
+    override suspend fun aprobar(id: Long, flete: Double?) = llamar { api.aprobar(id, AprobacionRequest(flete)) }
+    override suspend fun rechazar(id: Long, motivo: String?) = llamar { api.rechazar(id, RechazoRequest(motivo)) }
+    override suspend fun dashboard() = llamar { api.dashboard() }
 
     /** Descarga la Nota de Remisión (PDF) a la caché de la app para poder abrirla. */
-    suspend fun descargarNota(id: Long, folio: String): Result<File> = withContext(Dispatchers.IO) {
+    override suspend fun descargarNota(id: Long, folio: String): Result<File> = withContext(Dispatchers.IO) {
         try {
             val r = api.nota(id)
             val cuerpo = r.body()
